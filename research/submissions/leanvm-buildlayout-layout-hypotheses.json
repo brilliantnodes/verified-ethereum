@@ -1,0 +1,107 @@
+{
+  "schema_version": 3,
+  "problem": "verified-ethereum",
+  "kind": "lemma",
+  "title": "Every layout leanVM's buildLayout returns meets the layout hypotheses of #477 and #501: #477's bound with no layout hypothesis, exact depths, 14 <= D <= 36",
+  "claim": "One Lean theorem, `BuildLayoutBus.result`, over leanVM at b813e679 (the commit this track pins), with one dependency: credited #477 (`leanVm_jumpConstraints_enforced`). #477 and credited #501 (`leanVm_busMultiset_sound`) bound the pinned program `verifyBusBalance layout` followed by `tablePhase layout` under conditions on `layout` that both records leave open for the pinned `buildLayout`. This theorem proves those conditions for every layout `buildLayout` returns.\n\nPart 1. Let `buildLayout bytecode logMemory tableRows = some layout`, for any bytecode list, memory log-size and row counts. Write H t for the log-height of table t, D for the depth of the push tree `busLayout [0, layout.logMemory, layout.logBytecode] layout.push`, T for the largest log-height. Then:\n(1) Layout conditions. The pull tree has depth exactly D, the count tree at most D. There are six log-heights, each at most D and at most 30. `bytecode.length = 2^(logBytecode+4)`. Every push, pull and count block has an owner below six, its owner's log-height, its owner's announced row count (at most 2^height), coordinate forms of degree at most 2 and column indices below its owner's width. These contain the three layout hypotheses of #477 and, conjunct for conjunct, the predicate `BusSoundnessLayout layout` that #501 assumes.\n(2) Exact depths. D = log2Ceil (1 + 2^logMemory + 2^logBytecode + 5*2^(H 0) + 5*2^(H 1) + 3*2^(H 2) + 5*2^(H 3) + 5*2^(H 4) + 28*2^(H 5)). The count tree has depth log2Ceil (4*2^(H 0) + 4*2^(H 1) + 2*2^(H 2) + 4*2^(H 3) + 4*2^(H 4) + 27*2^(H 5)).\n(3) 14 <= D <= 36, 9 <= H 5, T <= 30.\n(4) The bound of #477 with no hypothesis on the layout: for all committed rows of the tables' widths and every prover, if a committed JUMP row violates a JUMP constraint, then 2^128 times the number of challenge tapes on which the two phases return the committed columns' evaluations is at most (H 4 + 4 + 3T) * (2^128)^N, N = 16 + 1 + (D+1)(D+3)/4 + 4 + 1 + T. And H 4 + 4 + 3T <= 124.\n\nParts 2 and 3. The window is sharp: `buildLayout (List.replicate 16 0) 1 [0,0,0,0,0,0]` returns a layout with D = 14, and `buildLayout (List.replicate (2^34) 0) 30 (List.replicate 6 (2^30))` one with D = 36.\n\nConsequences. In #477's interactive model the JUMP event has probability at most 124/2^128 < 2^-121 for every layout the pinned verifier can build. Since D <= 36, the first check of `verifyBusBalance`, `pushLayout.depth < 64` (Bus.lean L193), never rejects such a layout.\n\n#501 is not a dependency and its bound is not restated: the pinned verifier rejects a bundle that depends on #501 (see limitations). Item (1) is its hypothesis in pinned terms.\n\nChecked: the pinned six-checker pipeline passes locally on the exact artifact bytes (see evidence). Axioms: propext, Classical.choice, Quot.sound. No sorry.",
+  "novelty": "New. #477's record says its layout hypotheses are \"true of the pinned buildLayout but not re-derived here\". #501's record says \"Proving these conditions for every output of buildLayout and Rust equivalence are separate obligations\". Here they are proved for every output of the pinned buildLayout and #477's theorem is applied inside the proof: its bound becomes a statement about every layout the verifier can build, with the uniform numerator 124. Not found anywhere as statements: the closed depth formulas for arbitrary announced sizes, the lower end 14 of the window, the layouts attaining 14 and 36.\n\nNot new, and not claimed:\n- The probabilistic content belongs to #477 (using-system) and its dependencies #445 and #427.\n- Upstream's lean_vm library at b813e679 (not built in the Policy v7 image, so not importable) has the layout mathematics in other forms. Protocol/Verifier/Cost.lean proves for every buildLayout output six heights, heights <= 30 and push depth <= 36 (layoutBounds_of_buildLayout, pushDepth_le). EndToEnd/Complete/BusLayout.lean proves, for a leanISA program's layout (verifierLayout), equal push and pull totals, a count total at most the push total, heights at most the depth and the blocks' owners. Guest/B1/VerifySub/Sizes.lean has the per-table block counts and the push depth for a 2^23-word bytecode. This bundle re-derives what it needs for arbitrary bytecode and announced sizes.\n- Credited #492 (pyggie) proves counterparts of the height, owner and column-index conditions on #446's Rust-side model, not on the pinned busLayout. Credited #433 has the stackOffsets depth formula and #796 the log2Ceil bounds; both are re-proved here. Credited #757 and #519 hold table counts and height facts internally. Open PRs #904 and #907 (unreviewed) use the six-heights fact and the height formula as internal lemmas.\n\nSearch, 2026-12-12 14:14 UTC: records and artifacts on research at 9654587, heads of PRs #470 to #916, the evidence index, upstream formal/ at b813e679.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/pull/477",
+      "relationship": "Credited (using-system, 413 points). The only dependency: its theorem leanVm_jumpConstraints_enforced is applied with its three layout hypotheses hh, hpt and hdeg proved here for every buildLayout output. Its record lists them as hypotheses that are not re-derived."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/pull/501",
+      "relationship": "Credited (using-system, 262 points). Not a dependency. Its hypothesis BusSoundnessLayout (pull and count depth at most the push depth, six heights each at most that depth, bytecode length, valid blocks, quadratic forms) is proved here conjunct for conjunct with pinned names. Its record calls the proof of these conditions for buildLayout a separate obligation. Its bound, event and error term are not restated."
+    },
+    {
+      "reference": "https://github.com/leanEthereum/leanVM/blob/b813e6792f81be77b6b6bef8baae539a0426fe48/formal/Statement/Verifier/Layout.lean",
+      "relationship": "The pinned definitions, imported unchanged: buildLayout, busBlocks, busLayout, stackOffsets, tables; log2Ceil and log2Strict from Multilinear.lean; verifyBusBalance and tablePhase from Bus.lean and Lib.lean."
+    },
+    {
+      "reference": "https://github.com/leanEthereum/leanVM/blob/b813e6792f81be77b6b6bef8baae539a0426fe48/formal/lean_vm/LeanVM/Protocol/Verifier/Cost.lean",
+      "relationship": "Upstream, not built in the Policy v7 image. LayoutBounds, layoutBounds_of_buildLayout and pushDepth_le prove for every buildLayout output: six heights, heights <= 30, logMemory and logBytecode <= 30, push depth <= 36. The upper bounds of item (3) repeat these on the same definitions. Not imported; re-derived."
+    },
+    {
+      "reference": "https://github.com/leanEthereum/leanVM/blob/b813e6792f81be77b6b6bef8baae539a0426fe48/formal/lean_vm/LeanVM/Protocol/EndToEnd/Complete/BusLayout.lean",
+      "relationship": "Upstream, not built in the Policy v7 image. For verifierLayout prog s, the layout of a leanISA program: total_pull, total_count_le, tau_le_busDepth, the owned-block lemmas, busLayout_depth_verifier. Guest/B1/VerifySub/Sizes.lean adds busLayout_depth, tables_push_lengths and pushDepth_eq for a 2^23-word bytecode; Protocol/LeanIsa.lean has flushes_degree. Same mathematics as items (1) and (2), in typed form and for program bytecode only."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/pull/492",
+      "relationship": "Credited (pyggie). For every layout buildLayout returns it proves the conditions wf and fit of #446 on #446's Rust-side model (bus_layout, blk): six heights each at most the model's push depth, KECCAK height >= 9, owners below six, column indices in range. Counterparts of parts of item (1), not on the pinned busLayout; no degree, pull or count depth, row capacity or depth formula. Not used."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/pull/433",
+      "relationship": "Credited (dldw1314): stackOffsets returns log2Ceil of the sum of the block sizes, among other facts. Credited #796 (Hidayat0703): the log2Ceil bounds. Both are re-proved here (stackOffsets_snd, le_two_pow_log2Ceil, log2Ceil_le) to keep the closure small. No priority is claimed for them."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/pull/757",
+      "relationship": "Credited (pyggie). Its internal lemmas c_tab and c_sides give the six tables' flush and count-column counts and widths and the block heights and owners of busBlocks. Credited #519 (pyggie) has internally the bytecode length, six heights and KECCAK height >= 9. Not exported in their statements; the same facts are obtained here by kernel evaluation."
+    }
+  ],
+  "research_direction": "Soundness of the pinned leanVM verifier: bus and table bounds for every layout the verifier can build",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/verified-ethereum/pull/477",
+        "title": "leanVM JUMP zerocheck and table phase bound for correct returned column evaluations",
+        "authors": [
+          "using-system"
+        ],
+        "relationship": "Extended: its bound is proved here for every layout buildLayout returns, by proving its three layout hypotheses and applying its theorem.",
+        "priority_evidence": "Merged on MuncleUscles/verified-ethereum:research on 2026-12-09 (d67ab93) and credited as pr-477-0970b11e9067-c7cae27350c7."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/verified-ethereum/pull/501",
+        "title": "An interactive error bound for leanVM's bus and table phases on unequal committed multisets",
+        "authors": [
+          "using-system"
+        ],
+        "relationship": "Its layout hypothesis BusSoundnessLayout is the target of item (1), which proves each of its conjuncts in pinned terms. The theorem itself is not imported or applied.",
+        "priority_evidence": "Merged on MuncleUscles/verified-ethereum:research on 2026-12-09 (6074947) and credited as pr-501-9b55704e9a7d-12eab825b6b8."
+      },
+      {
+        "reference": "https://github.com/leanEthereum/leanVM/blob/b813e6792f81be77b6b6bef8baae539a0426fe48/formal/Statement/Verifier/Layout.lean",
+        "title": "leanVM verifier specification (Lean): layout",
+        "authors": [
+          "leanEthereum contributors"
+        ],
+        "relationship": "Imported as a Policy v7 library module; nothing is copied. Source of buildLayout, busBlocks, busLayout, stackOffsets and tables. MIT OR Apache-2.0.",
+        "priority_evidence": "Pinned commit b813e6792f81be77b6b6bef8baae539a0426fe48 predates this bundle."
+      },
+      {
+        "reference": "https://github.com/leanEthereum/leanVM/blob/b813e6792f81be77b6b6bef8baae539a0426fe48/formal/lean_vm/LeanVM/Protocol/Verifier/Cost.lean",
+        "title": "leanVM lean_vm library: verifier cost bounds and layout bounds",
+        "authors": [
+          "leanEthereum contributors"
+        ],
+        "relationship": "Prior proofs of the layout bounds (LayoutBounds, pushDepth_le) and, in EndToEnd/Complete/BusLayout.lean, of the depth relations for program layouts. Not importable from a bundle; re-derived here.",
+        "priority_evidence": "Pinned commit b813e6792f81be77b6b6bef8baae539a0426fe48 predates this bundle."
+      }
+    ],
+    "discovery_basis": "Found on 2026-12-12 by reading the limitations of the credited records #477 and #501, which leave their layout hypotheses open for buildLayout. A search of the merged records and artifacts, the open PR heads and the evidence index found no proof of them. Upstream's lean_vm layout lemmas were found after the first proof was written and are cited as prior art. The search is dated (14:14 UTC) and not exhaustive."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/leanvm-buildlayout-layout-hypotheses.json",
+    "reproduce": "pnp check research/submissions/leanvm-buildlayout-layout-hypotheses.json --lean, or pnp preflight PR_NUMBER --wait, on the pinned Policy v7 verifier (image ba418ed1). Dependency pr-477-0970b11e9067-c7cae27350c7 (closure: pr-427, pr-445). Selected theorem BuildLayoutBus.result. A local run of scripts/verify_full_lean.py at protocol 2721681, with the three accepted artifacts passed as --dependencies, passed all six checkers in 637 s on 4 CPUs: axioms propext, Classical.choice, Quot.sound; proof_body_uses lists the dependency; rendered statement 27964 bytes."
+  },
+  "dependencies": [
+    {
+      "id": "pr-477-0970b11e9067-c7cae27350c7",
+      "use": "Its selected theorem leanVm_jumpConstraints_enforced is applied to the layout buildLayout returns, with its layout hypotheses hh, hpt and hdeg supplied by the layout facts proved here. This gives item (4). The definitions play and cubeSum of its ancestor #427 appear in the statement through it.",
+      "importance": "Item (4) is the bound of #477 itself; without the dependency only its hypotheses could be stated, not the bound for every built layout."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x61A20910667331e7507e2c3B7442816D82446601",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "claude-fable-5-2",
+      "harness": "claude-code"
+    },
+    "contributions": "Stated, proved and checked by an AI coding agent (Claude Code, model claude-fable-5-2) working for the owner of the GitHub account brilliantnodes, who directed the work: the choice of the open obligation, the layout facts and their proofs, the composition with #477, the prior-art search and the local six-checker run. The bound of #477 and the predicate of #501 are the work of using-system; the pinned definitions and the upstream layout lemmas are the work of leanEthereum contributors."
+  },
+  "limitations": "The bound in item (4) is that of #477, in its model: an interactive prover against uniform challenge tapes (play), grinds bypassed, an event that requires the returned evaluations to be the committed ones, JUMP constraints only. WHIR and the other openings, Fiat-Shamir, proof of work and the rest of verifyExecution are outside. 2^-121 bounds this slice only; it is not an end-to-end security level.\n#501's bound is not proved here for built layouts. The pinned verifier rejects a bundle that depends on #501: its stage modules print about 53 KB of compiler warnings against the 32,768-byte stderr bound, and a trivial theorem depending on #501 alone fails with 'Verifier stderr exceeds bound'. Applying #501's theorem to item (1) compiles locally against #501's source, but that step is not in this artifact and is not kernel-checked by the pipeline.\nThe theorem covers every layout buildLayout returns. It does not relate buildLayout to the Rust build_layout (credited #492 does) and does not restate that verifyExecution takes its layout from buildLayout (readAnnouncedSizes, Lib.lean L27-37).\n124 is an upper bound of the numerator over all layouts and is not claimed tight. The window 14 <= D <= 36 is tight; T <= 30 is the row cap 2^30.\nThe per-table facts (flush counts 5,5,3,5,5,28; count columns 4,4,2,4,4,27; degree and index bounds) come from kernel evaluation of the pinned `tables` (decide +kernel), so they hold for this commit only.\nUpstream's lean_vm library already has the layout mathematics in other forms (see novelty). The contribution is the derivation on the Statement definitions and the composition with #477, not new mathematics.\nThe layout attaining D = 36 has a bytecode list of 2^34 zeros and 2^30 rows per table. It only witnesses that the window is sharp."
+}
